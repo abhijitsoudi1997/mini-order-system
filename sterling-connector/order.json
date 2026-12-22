@@ -1,0 +1,16 @@
+{
+  "shipTo": {
+    "firstName": "TECH", "lastName": "TECH", "company": "ABC SYSTEMS",
+    "addressLine1": "W BOLTON AVE", "city": "Alexandria", "state": "LA",
+    "zipCode": "71303", "country": "US", "dayPhone": "999-999-0100", "email": "NA"
+  },
+  "billTo": {
+    "firstName": "XYZ", "lastName": "ABC", "company": "ABC Systems",
+    "addressLine1": "1 Main St", "city": "Earth City", "state": "MO",
+    "zipCode": "63045", "country": "US", "dayPhone": "999-999-999", "email": ""
+  },
+  "lines": [
+    { "itemId": "100001", "itemDesc": "Item Description",
+      "productClass": "Good", "uom": "EACH", "quantity": 1 }
+  ]
+}
