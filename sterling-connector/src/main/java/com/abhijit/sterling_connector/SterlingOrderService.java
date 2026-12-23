@@ -78,7 +78,7 @@ public class SterlingOrderService {
     // =====================================================================
 	
 	public OrderDetails getOrderDetails(String orderNo) {
-		Element order = callAndExpect("getOrderDetails", orderKeyXml(orderNo), ORDER_DETAILS_TEMPLATE, "Order");
+		Element order = callAndExpect("getOrderDetails", orderKeyXml(orderNo), ORDER_DETAILS_TEMPLATE, "Order", true);
 		
 		List<OrderLineDetails> lines = new ArrayList<>();
 		NodeList lineNodes = order.getElementsByTagName("OrderLine");
@@ -121,7 +121,7 @@ public class SterlingOrderService {
 		orderBy.appendChild(attribute);
 		input.appendChild(orderBy);
 		
-		Element orderList = callAndExpect("getOrderList", XmlUtil.toXmlString(doc), ORDER_LIST_TEMPLATE, "OrderList");
+		Element orderList = callAndExpect("getOrderList", XmlUtil.toXmlString(doc), ORDER_LIST_TEMPLATE, "OrderList", true);
 		
 		List<OrderSummary> result = new ArrayList<>();
 		NodeList orders = orderList.getElementsByTagName("Order");
@@ -153,7 +153,7 @@ public class SterlingOrderService {
 		orderLines.appendChild(orderLine);
 		order.appendChild(orderLines);
 		
-		Element result = callAndExpect("changeOrder", XmlUtil.toXmlString(doc), ORDER_STATUS_TEMPLATE, "Order");
+		Element result = callAndExpect("changeOrder", XmlUtil.toXmlString(doc), ORDER_STATUS_TEMPLATE, "Order", false);
 		
 		return new OrderStatusResponse(result.getAttribute("OrderNo"), result.getAttribute("Status"));
 	}
@@ -169,8 +169,8 @@ public class SterlingOrderService {
 		if(reasonCode != null && !reasonCode.isBlank()) {
 			order.setAttribute("ModificationReasonCode", reasonCode);
 		}
-		System.out.println("cancelOrder input: " + XmlUtil.toXmlString(doc));
-		Element result = callAndExpect("changeOrder", XmlUtil.toXmlString(doc), ORDER_STATUS_TEMPLATE, "Order");
+
+		Element result = callAndExpect("changeOrder", XmlUtil.toXmlString(doc), ORDER_STATUS_TEMPLATE, "Order", false);
 		return new OrderStatusResponse(result.getAttribute("OrderNo"), result.getAttribute("Status"));
 	}
 	
@@ -189,12 +189,13 @@ public class SterlingOrderService {
     }
 	
    // Calls Sterling and checks the root element. If Sterling sent <Errors>, throw.
-    private Element callAndExpect(String apiName, String inputXml, String template, String expectedRoot) {
-        String outputXml = client.invoke(apiName, inputXml, template);
+    private Element callAndExpect(String apiName, String inputXml, String template, String expectedRoot, boolean retryable) {
+        String outputXml = client.invoke(apiName, inputXml, template, retryable);
         Element root = XmlUtil.parse(outputXml).getDocumentElement();
         if (!expectedRoot.equals(root.getNodeName())) {
             // Proper error handling comes on Day 4
-            throw new IllegalStateException("Sterling " + apiName + " failed: " + outputXml);
+            throw new IllegalStateException("Sterling " + apiName + " returned <"
+                    + root.getNodeName() + "> instead of <" + expectedRoot + ">");
         }
         return root;
     }
