@@ -73,6 +73,23 @@ public class SterlingOrderService {
 				root.getAttribute("Status"));
 	}
 	
+    // Day 5: createOrder through our Sterling service SC_CreateOrder_Sync
+	public CreateOrderResponse createOrderViaService(CreateOrderRequest request) {
+		String inputXml = buildMinimalOrderXml(request);
+		String outputXml = client.invokeService("SC_CreateOrder_Sync", inputXml);
+		
+		Element order = XmlUtil.parse(outputXml).getDocumentElement();
+		
+		if(!"Order".equals(order.getNodeName())) {
+			throw new IllegalStateException("Service returned <" + order.getNodeName() + "> instead of <Order>");
+		}
+		
+		return new CreateOrderResponse(
+				order.getAttribute("OrderNo"),
+				order.getAttribute("OrderHeaderKey"),
+				order.getAttribute("Status"));
+	}
+	
 	// =====================================================================
     // Day 3: getOrderDetails
     // =====================================================================
@@ -246,6 +263,44 @@ public class SterlingOrderService {
 
         return XmlUtil.toXmlString(doc);
 	}
+	
+    // Day 5: minimal order XML - the service's XSL adds EnterpriseCode, ShipNode, LineType, etc.
+    private String buildMinimalOrderXml(CreateOrderRequest request) {
+        String suffix = String.valueOf(System.currentTimeMillis());
+        String orderName = isBlank(request.orderName()) ? "WebOrder-" + suffix : request.orderName();
+        String customerPoNo = isBlank(request.customerPoNo()) ? "PO-" + suffix : request.customerPoNo();
+
+        Document doc = XmlUtil.newDocument("Order");
+        Element order = doc.getDocumentElement();
+        order.setAttribute("OrderName", orderName);
+        order.setAttribute("CustomerPONo", customerPoNo);
+
+        order.appendChild(personInfo(doc, "PersonInfoShipTo", request.shipTo()));
+        Address billTo = request.billTo() != null ? request.billTo() : request.shipTo();
+        order.appendChild(personInfo(doc, "PersonInfoBillTo", billTo));
+
+        Element orderLines = doc.createElement("OrderLines");
+        int primeLineNo = 1;
+        for (OrderLineRequest line : request.lines()) {
+            Element orderLine = doc.createElement("OrderLine");
+            orderLine.setAttribute("PrimeLineNo", String.valueOf(primeLineNo++));
+            orderLine.setAttribute("OrderedQty", String.valueOf(line.quantity()));
+
+            Element item = doc.createElement("Item");
+            item.setAttribute("ItemID", line.itemId());
+            item.setAttribute("ItemDesc", line.itemDesc());
+            item.setAttribute("ProductClass", line.productClass());
+            orderLine.appendChild(item);
+
+            Element tranQty = doc.createElement("OrderLineTranQuantity");
+            tranQty.setAttribute("TransactionalUOM", line.uom());
+            orderLine.appendChild(tranQty);
+
+            orderLines.appendChild(orderLine);
+        }
+        order.appendChild(orderLines);
+        return XmlUtil.toXmlString(doc);
+    }
 	
 	private Element personInfo(Document doc, String elementName, Address a) {
         Element person = doc.createElement(elementName);

@@ -22,7 +22,10 @@ public final class XmlUtil {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         // Security: block DOCTYPE/external entities (prevents XXE attacks)
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        return factory.newDocumentBuilder();
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        // Report parse errors only as exceptions; don't print "[Fatal Error]" to the console
+        builder.setErrorHandler(new org.xml.sax.helpers.DefaultHandler());
+        return builder;
     }
 
     // Creates an empty document with the given root element, e.g. <Order/>

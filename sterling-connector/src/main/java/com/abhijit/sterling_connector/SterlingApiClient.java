@@ -63,7 +63,7 @@ public class SterlingApiClient {
 		
 		for(int attempt = 1 ; ; attempt++) {
 			try {
-				return callOnce(apiName, inputXml, templateXml);
+				return callOnce(apiName, inputXml, templateXml, false);
 			} catch(ResourceAccessException e) {
 				boolean timeout = e.getCause() instanceof SocketTimeoutException;
 				if(attempt >= maxAttempts) {
@@ -75,15 +75,27 @@ public class SterlingApiClient {
 			}
 		}
 	}
+	
+    // Calls a Sterling SERVICE (IsFlow=Y). Services change data, so no retry.
+    public String invokeService(String serviceName, String inputXml) {
+        try {
+            return callOnce(serviceName, inputXml, null, true);
+        } catch (ResourceAccessException e) {
+            boolean timeout = e.getCause() instanceof SocketTimeoutException;
+            throw new SterlingUnavailableException(serviceName,
+                    "Sterling service " + serviceName + (timeout ? " timed out" : " not reachable"),
+                    timeout, e);
+        }
+    }
 
 	//Calls a Sterling API by name, templateXML can be null (Sterling then uses default output template)
-	public String callOnce(String apiName, String inputXml, String templateXml) {
+	public String callOnce(String apiName, String inputXml, String templateXml, boolean isFlow) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("YFSEnvironment.progId", "SterlingConnector");
 		form.add("InteropApiName", apiName);
-		form.add("ApiName", apiName);
-		form.add("isFlow", "N");
-		form.add("ServiceName", "");
+        form.add("ApiName", isFlow ? "" : apiName);
+        form.add("IsFlow", isFlow ? "Y" : "N");
+        form.add("ServiceName", isFlow ? apiName : "");
 		form.add("YFSEnvironment.userId", userId);
 		form.add("YFSEnvironment.password", password);
 		form.add("InteropApiData", inputXml);
@@ -103,6 +115,16 @@ public class SterlingApiClient {
 		
 		long took = System.currentTimeMillis() - start;
 		String body = result.body() == null ? "" : result.body().trim();
+		
+        // HTML instead of XML: usually a login/authentication problem on the Sterling side
+        String lower = body.toLowerCase();
+        if (lower.startsWith("<!doctype") || lower.startsWith("<html")) {
+            log.warn("Sterling {} returned HTML (HTTP {}). First 300 chars: {}",
+                    apiName, result.status(), body.substring(0, Math.min(300, body.length())));
+            throw new SterlingUnavailableException(apiName,
+                    "Sterling returned an HTML page instead of XML (HTTP " + result.status()
+                            + ") - check the Sterling user ID/password", false, null);
+        }
 		
         // Not XML at all (e.g. HTML error page, empty body) -> treat as unavailable
 		if(!body.startsWith("<")) {

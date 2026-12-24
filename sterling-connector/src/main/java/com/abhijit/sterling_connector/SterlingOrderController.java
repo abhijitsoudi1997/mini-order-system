@@ -34,6 +34,12 @@ public class SterlingOrderController {
 		return orderService.createOrder(request);
 	}
 	
+    // POST /sterling/orders/via-service  -> Sterling service SC_CreateOrder_Sync
+	@PostMapping("/via-service")
+	public CreateOrderResponse createOrderViaService(@RequestBody CreateOrderRequest request) {
+		return orderService.createOrderViaService(request);
+	}
+	
 	// GET /sterling/orders?limit=10  -> getOrderList
 	@GetMapping
 	public List<OrderSummary> getOrderList(@RequestParam(defaultValue = "10") int limit){
