@@ -90,6 +90,34 @@ public class SterlingOrderService {
 				order.getAttribute("Status"));
 	}
 	
+    // Day 6: the website sends its own <WebOrder> XML; Sterling's service maps and validates it
+	public CreateOrderResponse createWebOrder(String webOrderXml) {
+        // Reject non-XML or wrong root before calling Sterling -> 400
+		Element root;
+		
+		try {
+			root = XmlUtil.parse(webOrderXml).getDocumentElement();
+		} catch(IllegalStateException e) {
+			throw new IllegalArgumentException("Body is not well-formed XML");
+		}
+		
+		if(!"WebOrder".equals(root.getNodeName())) {
+			throw new IllegalArgumentException("Root element must be <WebOrder>, got <" + root.getNodeName() + ">");
+		}
+		
+		String outputXml = client.invokeService("SC_WebOrder_Create_Sync", webOrderXml);
+		Element order = XmlUtil.parse(outputXml).getDocumentElement();
+		if(!"Order".equals(order.getNodeName())) {
+			throw new IllegalStateException("Service returned <" + order.getNodeName() + "> instead of <Order>");
+		}
+		
+		return new CreateOrderResponse(
+				order.getAttribute("OrderNo"),
+				order.getAttribute("OrderHeaderKey"),
+				order.getAttribute("Status"));
+		
+	}
+	
 	// =====================================================================
     // Day 3: getOrderDetails
     // =====================================================================

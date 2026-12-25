@@ -47,4 +47,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status)
                 .body(new ApiError(OffsetDateTime.now(), status, code, message, api));
     }
+	
+    // Caller sent invalid input (e.g. not XML, wrong root element) -> 400
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiError> handleBadInput(IllegalArgumentException e) {
+        return build(400, "INVALID_REQUEST", e.getMessage(), null);
+    }
 }

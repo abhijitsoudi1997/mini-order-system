@@ -40,6 +40,12 @@ public class SterlingOrderController {
 		return orderService.createOrderViaService(request);
 	}
 	
+    // POST /sterling/orders/web  (body: <WebOrder> XML)  -> service SC_WebOrder_Create_Sync
+	@PostMapping(value = "/web", consumes = "application/xml")
+	public CreateOrderResponse createWebOrder(@RequestBody String webOrderXml) {
+		return orderService.createWebOrder(webOrderXml);
+	}
+	
 	// GET /sterling/orders?limit=10  -> getOrderList
 	@GetMapping
 	public List<OrderSummary> getOrderList(@RequestParam(defaultValue = "10") int limit){
